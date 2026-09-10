@@ -4,15 +4,14 @@
 
 ### 1.1 环境准备
 
-Win 上使用 WSL/Ubuntu 22.04 或 Ubuntu 24.04。
+Win 上推荐使用 Ubuntu 24.04。
 
 ```bash
 ./scripts/setup-env.sh
 ```
 
 脚本会自动检测 Ubuntu 版本，安装 RISC-V 工具链和构建依赖，并确保
-`qemu-system-riscv64` 版本不低于 7.2。Ubuntu 22.04 软件源中的 QEMU
-版本较旧时，脚本会自动编译并安装 QEMU 7.2.0。
+`qemu-system-riscv64` 版本不低于 7.2 (可能失败)。
 
 也可以手动检查环境：
 
@@ -41,6 +40,12 @@ make -j"$(nproc)" TOOLPREFIX=riscv64-linux-gnu- SCHED_DEFAULT_POLICY=SCHED_RR
 # 运行系统
 make qemu TOOLPREFIX=riscv64-linux-gnu-
 ```
+
+其中，`SCHED_DEFAULT_POLICY` 可指定为：
+
+- SCHED_RR 默认轮转调度
+- SCHED_STATIC_PRIORITY 静态优先级队列调度
+- SCHED_MLFQ 三级反馈队列调度
 
 也可以使用单 CPU 启动：
 

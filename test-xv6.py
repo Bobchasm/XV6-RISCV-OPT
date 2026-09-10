@@ -22,31 +22,40 @@ class QEMU(object):
         if reset:
             self.build_xv6()
             self.reset_fs()
-        q = ["make", "qemu"]
+        # usertests 的 killstatus 负载要求最多两个 CPU
+        q = ["make", "qemu", "CPUS=1"]
+        # 将 make 和它启动的 QEMU 放入同一个进程组，停止测试时一起回收
         self.proc = subprocess.Popen(q, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE,
-                                      stderr=subprocess.STDOUT)
+                                      stderr=subprocess.STDOUT,
+                                      start_new_session=True)
         self.output = ""
         self.outbytes = bytearray()       
-        time.sleep(1)
+        os.set_blocking(self.proc.stdout.fileno(), False)
+        self.wait_for_prompt()
+
+    def wait_for_prompt(self, timeout=15):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            self.read()
+            if "$ " in self.output:
+                return
+            if self.proc.poll() is not None:
+                self.error("QEMU exited before the shell prompt appeared")
+            time.sleep(0.1)
+        self.error("xv6 shell prompt did not appear")
 
     def reset_fs(self):
-        try:
-            run(["rm", "-f", "fs.img"], check=True)
-            run(["make", "fs.img"], check=True)
-        except subprocess.CalledProcessError as e:
-            print(f"Command failed with exit code {e.returncode}")
+        run(["rm", "-f", "fs.img"], check=True)
+        run(["make", "fs.img"], check=True)
 
     def build_xv6(self):
-        try:
-            run(["make", "kernel/kernel"], check=True)
-        except subprocess.CalledProcessError as e:
-            print(f"Command failed with exit code {e.returncode}")
+        run(["make", "kernel/kernel"], check=True)
 
     def save_output(self):
       try:
         with open("test-xv6.out", "w") as f:
-            f.write(self.out)
+            f.write(self.output)
             f.close()
       except OSError as e:
         print("Provided a bad results path. Error:", e)     
@@ -54,31 +63,53 @@ class QEMU(object):
     def cmd(self, c):
         if isinstance(c, str):
             c = c.encode('utf-8')
-        self.proc.stdin.write(c)
-        self.proc.stdin.flush()
+        if self.proc.poll() is not None:
+            self.error("QEMU exited before the command was sent")
+        try:
+            self.proc.stdin.write(c)
+            self.proc.stdin.flush()
+        except BrokenPipeError:
+            self.error("QEMU closed stdin before the command was sent")
         
     def crash(self):
         ps = run(['ps', '-opid', '--no-headers', '--ppid', str(self.proc.pid)], stdout=subprocess.PIPE, encoding='utf8')
         kids = [int(line) for line in ps.stdout.splitlines()]
         if len(kids) == 0:
             print("no qemu")
-            os.exit(1)
+            self.error("QEMU process was not found")
         print("kill", kids[0])
         os.kill(kids[0], signal.SIGKILL)
 
     def stop(self):
-        self.proc.terminate()
+        if self.proc.poll() is None:
+            try:
+                os.killpg(self.proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        try:
+            self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(self.proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            self.proc.wait()
 
     def read(self):
-        buf = os.read(self.proc.stdout.fileno(), 4096)
+        try:
+            buf = os.read(self.proc.stdout.fileno(), 4096)
+        except BlockingIOError:
+            return
+        if not buf and self.proc.poll() is not None:
+            self.error("QEMU exited unexpectedly")
         self.outbytes.extend(buf)
         self.output = self.outbytes.decode("utf-8", "replace")
 
     def lines(self):
         return self.output.splitlines()
 
-    def error(self):
-        print("FAIL: match failed", regexps)
+    def error(self, message="match failed"):
+        print("FAIL:", message)
         self.save_output()
         self.stop()
         sys.exit(1)
@@ -105,6 +136,8 @@ class QEMU(object):
             if timeleft < 0:
                 self.error()
             self.read()
+            if self.proc.poll() is not None:
+                self.error("QEMU exited before the expected output appeared")
             ok, _ = self.match(*regexps, exit=False)
             if ok:
                 return
@@ -195,9 +228,11 @@ def test_usertests(test=""):
     elif test != "":
         opt += " " + test
     q = QEMU(True)
-    q.cmd("usertests" + opt + "\n")
-    q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
-    q.stop()
+    try:
+        q.cmd("usertests" + opt + "\n")
+        q.monitor('^ALL TESTS PASSED', progress='test', timeout=timeout)
+    finally:
+        q.stop()
 
 def main():
     print(args)
