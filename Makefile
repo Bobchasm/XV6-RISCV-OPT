@@ -1,6 +1,9 @@
 K=kernel
 U=user
 
+KERNEL_INTERMEDIATES = $(K)/*.o $(K)/*.d $(K)/*.asm $(K)/*.sym
+USER_INTERMEDIATES = $(U)/*.o $(U)/*.d $(U)/*.asm $(U)/*.sym $(U)/usys.S
+
 OBJS = \
   $K/entry.o \
   $K/start.o \
@@ -103,6 +106,7 @@ $K/kernel: $(OBJS) $K/kernel.ld
 	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $K/kernel $(OBJS) 
 	$(OBJDUMP) -S $K/kernel > $K/kernel.asm
 	$(OBJDUMP) -t $K/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $K/kernel.sym
+	rm -f $(KERNEL_INTERMEDIATES)
 
 $K/%.o: $K/%.S
 	$(CC) -march=rv64gc -g $(DETFLAGS) -c -o $@ $<
@@ -122,6 +126,11 @@ $U/usys.S : $U/usys.pl
 
 $U/usys.o : $U/usys.S
 	$(CC) $(CFLAGS) -c -o $U/usys.o $U/usys.S
+
+$U/_schedbench: $U/userschedbench.o $(ULIB) $U/user.ld
+	$(LD) $(LDFLAGS) -T $U/user.ld -o $@ $U/userschedbench.o $(ULIB)
+	$(OBJDUMP) -S $@ > $U/userschedbench.asm
+	$(OBJDUMP) -t $@ | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $U/userschedbench.sym
 
 $U/_forktest: $U/forktest.o $(ULIB)
 	# forktest has less library code linked in - needs to be small
@@ -161,15 +170,18 @@ UPROGS=\
 	$U/_sync\
 	$U/_schedinfo\
 	$U/_schedbench\
-	
+
+# 文件系统镜像生成完成后再清理用户程序的中间文件。
 fs.img: mkfs/mkfs $(UPROGS)
 	mkfs/mkfs fs.img $(UPROGS)
+	rm -f $(USER_INTERMEDIATES)
+	rm -f mkfs/mkfs
 
 -include kernel/*.d user/*.d
 
 clean: 
 	rm -f *.tex *.dvi *.idx *.aux *.log *.ind *.ilg \
-	*/*.o */*.d */*.asm */*.sym \
+	$(KERNEL_INTERMEDIATES) $(USER_INTERMEDIATES) \
 	$K/kernel fs.img \
 	mkfs/mkfs .gdbinit \
         $U/usys.S \
