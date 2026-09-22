@@ -1,66 +1,33 @@
-# XV6-RISC-V
+# 调度结果绘图
 
-## 1 构建与启动
-
-### 1.1 环境准备
-
-Win 上推荐使用 Ubuntu 24.04。
+运行：
 
 ```bash
-./scripts/setup-env.sh
+python3 analysis/plot_scheduler_results.py
 ```
 
-脚本会自动检测 Ubuntu 版本，安装 RISC-V 工具链和构建依赖，并确保
-`qemu-system-riscv64` 版本不低于 7.2 (可能失败)。
-
-也可以手动检查环境：
+重新生成多尺度数据：
 
 ```bash
-riscv64-linux-gnu-gcc --version
-qemu-system-riscv64 --version
-make --version
-python3 --version
+python3 analysis/run_multiscale.py
 ```
 
-如果 Makefile 未自动识别工具链，可以显式指定：
+脚本读取 `results/` 下的调度实验 CSV，生成 `analysis/plots/` 下的 PNG 和
+SVG 文件。PNG 适合直接放入汇报 PPT，SVG 适合后续排版和缩放。
 
-```bash
-export TOOLPREFIX=riscv64-linux-gnu-
-```
+当前图表包括：
 
-### 1.2 构建运行
+- 按 CPU、I/O、Mixed 分面的多工作量周转趋势图；
+- 多工作量的均值、总体标准差和误差带；
+- 工作量和并发任务数的二维周转热力图；
+- 按任务类型分面的并发度趋势图；
+- 跨工作量的箱线图；
+- 响应时间与周转时间的相关散点图，点大小表示运行 tick；
+- `compute`、`io`、`mixed` 场景对比图。
 
-```bash
-# 可选清理
-make clean
+多尺度基准使用工作量 `5/10/20/30/40/60/80/100` 和任务数
+`1/3/6/9/12`，每组 3 次重复，正式对比固定 `CPUS=1`。
 
-# 构建，默认调度策略为 RR
-make -j"$(nproc)" TOOLPREFIX=riscv64-linux-gnu- SCHED_DEFAULT_POLICY=SCHED_RR
-
-# 运行系统
-make qemu TOOLPREFIX=riscv64-linux-gnu-
-```
-
-其中，`SCHED_DEFAULT_POLICY` 可指定为：
-
-- SCHED_RR 默认轮转调度
-- SCHED_STATIC_PRIORITY 静态优先级队列调度
-- SCHED_MLFQ 三级反馈队列调度
-
-也可以使用单 CPU 启动：
-
-```bash
-make qemu TOOLPREFIX=riscv64-linux-gnu- CPUS=1
-```
-
-运行测试：
-
-```bash
-./test-xv6.py -q usertests
-```
-
-退出 QEMU：
-
-```text
-Ctrl a + x
-```
+现有 CSV 是任务级调度统计，没有 `perf`、调用栈或函数采样数据，因此不能生成
+严格意义上的 OS 火焰图。火焰图需要采样调用栈并按函数聚合耗时；这里使用任务级
+柱状图、折线图和误差线图，更适合当前数据和调度算法比较目标。
