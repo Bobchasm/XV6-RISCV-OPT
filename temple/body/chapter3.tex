@@ -1,1 +1,197 @@
+% !TeX root = ../tjumain.tex
 \chapter{系统实现}
+
+\section{公共调度框架实现}
+
+\subsection{策略注册与统一分发}
+
+公共调度模块在 \texttt{sched.c} 中维护长度为 \texttt{SCHED\_POLICY\_COUNT} 的策略指针数组。初始化阶段依次注册 RR、SPQ 和 MLFQ。注册函数检查策略编号范围、名称以及五个回调，只有接口完整的策略才能写入数组。策略编号异常或目标未注册时返回 RR，使调度器始终具有可用的选择函数。
+
+\begin{lstlisting}[language=C,caption={调度策略获取与回退},label={lst:active-strategy}]
+static const struct sched_strategy *
+active_strategy(void)
+{
+  enum sched_policy policy = sched_policy_current();
+
+  if (policy < 0 || policy >= SCHED_POLICY_COUNT)
+    return &rr_sched_strategy;
+  if (strategies[policy] == 0)
+    return &rr_sched_strategy;
+  return strategies[policy];
+}
+
+struct proc *
+select_next_proc(void)
+{
+  return active_strategy()->select_next();
+}
+\end{lstlisting}
+
+全局策略变量通过 \texttt{\_\_atomic\_load\_n} 和 \texttt{\_\_atomic\_store\_n} 访问。当前实验主要使用编译期策略，保留原子访问仍有利于调试入口和后续运行时切换扩展。
+
+\subsection{调度主循环改造}
+
+原有 \texttt{scheduler} 直接遍历进程表。重构后，公共循环调用 \texttt{select\_next\_proc}，候选进程的搜索过程交由当前策略完成。上下文切换、CPU 当前进程指针和锁释放仍由公共层统一处理。
+
+\begin{lstlisting}[language=C,caption={统一调度主循环实现},label={lst:common-scheduler}]
+struct proc *p = select_next_proc();
+if (p != 0) {
+  p->ready_ticks = ticks - p->ready_since;
+  p->total_ready_time += p->ready_ticks;
+  if (p->schedule_count == 0)
+    p->first_run_tick = ticks;
+  p->schedule_count++;
+  p->sched_policy = sched_policy_current();
+
+  p->state = RUNNING;
+  c->proc = p;
+  swtch(&c->context, &p->context);
+  c->proc = 0;
+  release(&p->lock);
+}
+\end{lstlisting}
+
+策略返回候选进程时保持其锁已获取状态，因此公共层可以连续完成统计更新、状态切换和 \texttt{swtch}。进程再次切回调度器后，公共层清空 \texttt{c->proc} 并释放锁。该实现延续 XV6 对 \texttt{p->lock} 的原有约束。
+
+\subsection{进程生命周期记账}
+
+调度字段在 PCB 分配时统一初始化。\texttt{create\_tick} 记录创建时刻，\texttt{ready\_since} 记录进入就绪态的时刻。进程通过 \texttt{userinit}、\texttt{fork}、\texttt{yield}、\texttt{wakeup} 或 \texttt{kill} 进入 \texttt{RUNNABLE} 时，都会调用 \texttt{sched\_proc\_runnable}，递增 \texttt{ready\_count} 并更新就绪起点。
+
+定时器中断中的公共记账如代码清单~\ref{lst:tick-accounting} 所示。每个运行 tick 递增累计运行时间和 \texttt{RUNNING} 状态计数，并将剩余时间片减一，随后调用策略的 \texttt{on\_tick}。
+
+\begin{lstlisting}[language=C,caption={tick 公共记账},label={lst:tick-accounting}]
+void
+update_proc_after_tick(struct proc *p)
+{
+  p->run_time++;
+  p->state_stat[RUNNING]++;
+  if (p->time_slice > 0)
+    p->time_slice--;
+
+  active_strategy()->on_tick(p);
+}
+\end{lstlisting}
+
+用户态陷阱和内核态陷阱都接入相同流程。时钟中断发生后先记账，再调用 \texttt{sched\_should\_preempt}。RR 和 SPQ 始终在 tick 后抢占；MLFQ 根据剩余时间片和高层就绪进程决定是否抢占。
+
+\section{调度策略实现}
+
+\subsection{RR 环形扫描}
+
+RR 在 \texttt{sched\_rr.c} 中维护 \texttt{rr\_cursor[NCPU]}。选择函数从本 CPU 游标开始扫描，遇到第一个可运行进程就返回，并将游标移动到下一槽位。若没有可运行进程则返回空值，公共调度器执行 \texttt{wfi} 等待中断。
+
+RR 的 \texttt{should\_preempt} 固定返回 1，保持每个 tick 轮转。\texttt{on\_yield} 将时间片恢复为 \texttt{SCHED\_RR\_TIME\_SLICE}。该实现保留原生调度的主要语义，同时使 RR 与其他策略使用同一调度入口和统计字段。
+
+\subsection{SPQ 候选选择与锁处理}
+
+SPQ 的进程选择需要遍历全部 PCB。实现中每个 CPU 保存独立 \texttt{priority\_cursor}，用于确定同优先级进程的扫描先后。扫描时只保存最佳候选的指针、索引和优先级，不跨进程持锁。
+
+\begin{lstlisting}[language=C,caption={SPQ 扫描候选进程},label={lst:spq-scan}]
+for (int offset = 0; offset < NPROC; offset++) {
+  int index = (start + offset) % NPROC;
+  struct proc *p = &proc[index];
+
+  acquire(&p->lock);
+  if (p->state == RUNNABLE &&
+      (best == 0 || p->priority > best_priority)) {
+    best = p;
+    best_index = index;
+    best_priority = p->priority;
+  }
+  release(&p->lock);
+}
+\end{lstlisting}
+
+扫描结束后重新获取 \texttt{best->lock}。若候选仍处于 \texttt{RUNNABLE}，函数更新游标并返回；若候选状态已经变化，则释放锁并重新扫描。该重试处理覆盖了扫描与重新加锁之间发生睡眠、退出或被其他 CPU 选中的情况。
+
+SPQ 不修改优先级。每个 tick 后发生抢占，同优先级进程依靠游标轮转。测试程序默认将 CPU、I/O 和 mixed 任务优先级设为 1、9 和 5，也支持通过命令行改变三类优先级，用于验证优先级参数对结果的影响。
+
+\subsection{MLFQ 队列选择与老化}
+
+MLFQ 在选择函数中调用 \texttt{mlfq\_age\_locked}。该函数仅处理 \texttt{RUNNABLE} 进程，使用当前 \texttt{ticks} 减去 \texttt{ready\_since} 得到本轮等待时间。当等待时间达到 8 tick 且进程位于 1 或 2 层时，将其提升一级、装载新时间片并重置老化起点。
+
+\begin{lstlisting}[language=C,caption={MLFQ 老化提升},label={lst:mlfq-aging}]
+p->ready_ticks = ticks - p->ready_since;
+if (p->ready_ticks >= SCHED_MLFQ_AGING_THRESHOLD &&
+    p->queue_level > 0) {
+  p->queue_level--;
+  p->time_slice = mlfq_time_slice(p->queue_level);
+  p->ready_since = ticks;
+  p->ready_ticks = 0;
+}
+\end{lstlisting}
+
+候选比较使用 \texttt{queue\_level}，数值较小者优先。同层进程按 \texttt{mlfq\_cursor[NCPU]} 轮转。重新加锁后，选择函数再次执行老化检查并确认候选仍可运行，减少并发状态变化带来的错误选择。
+
+\subsection{MLFQ 降级、唤醒提升与抢占}
+
+公共 tick 处理已经递减 \texttt{time\_slice}。MLFQ 的 \texttt{on\_yield} 只在剩余时间片小于等于 0 时执行降级，因此由更高层任务触发的提前抢占会保留当前进程的剩余时间片。队列 0、1、2 对应的时间片分别为 1、2、4 tick。
+
+\begin{lstlisting}[language=C,caption={MLFQ 时间片耗尽后降级处理},label={lst:mlfq-demotion}]
+if (p->time_slice <= 0) {
+  if (p->queue_level < SCHED_MLFQ_LEVELS - 1)
+    p->queue_level++;
+  p->time_slice = mlfq_time_slice(p->queue_level);
+}
+p->ready_since = ticks;
+p->ready_ticks = 0;
+\end{lstlisting}
+
+进程从睡眠中唤醒时，\texttt{on\_wakeup} 将其提升一级，并按新层级装载完整时间片。该规则使频繁等待 I/O 的进程较容易停留在高层队列。抢占判断首先检查当前进程是否用完时间片，再扫描进程表；只要存在层级高于当前进程的可运行进程，当前进程就在本 tick 结束后让出 CPU。
+
+该实现的反馈单位是 tick。主动睡眠直接进入 \texttt{sleep}，不会经过 \texttt{on\_yield} 的降级分支；唤醒路径在状态改为 \texttt{RUNNABLE} 后调用 \texttt{on\_wakeup}。两条路径分离后，CPU 长任务和 I/O 任务会形成不同的队列轨迹。
+
+\section{进程监控实现}
+
+\subsection{系统调用链路}
+
+三个系统调用在 \texttt{syscall.h} 中使用编号 23、24 和 25，并在 \texttt{syscall.c} 的函数表中注册。\texttt{user/usys.pl} 生成用户态汇编桩，\texttt{user/user.h} 提供 C 函数声明，最终进入 \texttt{sysproc.c} 的参数处理函数。
+
+\texttt{set\_prio} 读取 PID 和优先级，调用 \texttt{kset\_prio} 扫描进程表。\texttt{get\_psinfo} 先在内核中构造 \texttt{struct psinfo}，再复制到用户地址。\texttt{sys\_stat} 遍历所有在用 PCB，统计各状态进程数量并累计运行、就绪、等待和调度次数。
+
+\subsection{快照复制与一致性}
+
+\texttt{fill\_psinfo\_locked} 要求调用者已经持有目标进程锁。函数只复制字段，不改变调度状态。进程名称通过 \texttt{safestrcpy} 复制，状态统计数组逐项复制。该设计使用户获得的是同一临界区内的快照，避免一个结构中的队列层级和时间片来自不同调度时刻。
+
+全局统计无法在遍历期间冻结整个系统。\texttt{ksys\_stat} 逐个加锁并累加，因此结果代表一次短时间窗口内的近似全局状态，适合监控和实验汇总，不用于需要严格事务一致性的内核决策。
+
+\subsection{用户态监控程序}
+
+\texttt{schedinfo} 默认将自身优先级设为 5，也允许从命令行输入其他值。程序依次调用三个系统调用，输出单进程状态和全局统计。其输出示意如下：
+
+\begin{lstlisting}[language={},caption={调度监控程序结构化输出},label={lst:schedinfo-output}]
+PSINFO pid=4 name=schedinfo state=RUNNING priority=5
+       queue=0 slice=1 policy=1 run=0 ready=1 wait=0
+SCHEDSTAT policy=1 processes=4 runnable=0 running=1
+          sleeping=3 zombie=0 run=0 ready=4 wait=3
+\end{lstlisting}
+
+该程序用于快速确认系统调用链路、优先级写入和统计结构布局。性能实验则由 \texttt{schedbench} 与 \texttt{schedscene} 输出更完整的时序字段。
+
+\section{测试程序与自动化工具}
+
+\subsection{微基准负载}
+
+\texttt{schedbench} 默认创建 6 个子进程，任务类型按编号对 3 取模分配。CPU 任务执行大量整数运算；I/O 任务使用 \texttt{pause(1)} 形成睡眠和唤醒；mixed 任务在计算后暂停一个 tick。每个子进程记录用户态开始、首次完成工作和结束时刻，再调用 \texttt{get\_psinfo} 获取内核调度数据。
+
+为了降低多进程 \texttt{printf} 交错造成的解析错误，最终版本在固定大小缓冲区内拼接完整的 \texttt{key=value} 结果行，并通过一次 \texttt{write} 输出。结果中包含任务类型、周转、响应、队列层级、运行 tick、累计就绪等待、睡眠次数和调度次数。
+
+\subsection{场景化负载}
+
+\texttt{schedscene} 将场景入口、工作负载和指标输出拆分为多个源文件。工作负载通过 \texttt{workload\_strategy} 注册，场景入口只根据任务类型查找并执行对应函数。
+
+\begin{itemize}
+  \item \textbf{compute-heavy}：所有任务执行多轮 64 位整数哈希计算，不主动阻塞；
+  \item \textbf{io-heavy}：每个任务创建独立文件，写入 512 字节块，重新读取后删除文件；
+  \item \textbf{mixed-interactive}：按 compute、io、interactive 循环分配任务，其中 interactive 只执行少量短文件操作。
+\end{itemize}
+
+该设计同时覆盖 CPU 竞争、文件系统阻塞和短任务响应。场景程序复用与微基准相同的 \texttt{psinfo} 字段，便于在同一分析脚本中比较。
+
+\subsection{QEMU 驱动与结果解析}
+
+宿主机运行器使用 \texttt{subprocess.Popen} 启动 \texttt{make qemu CPUS=1}，通过非阻塞管道读取控制台。脚本检测 \texttt{init: starting sh} 或 shell 提示符后发送测试命令，并在收到完整结束标记后退出 QEMU。
+
+解析器不依赖换行拆分。XV6 多进程输出可能将两条结果粘在同一行，因此脚本使用下一条 \texttt{SCHEDBENCH} 或 \texttt{SCENEBENCH} 标记作为当前记录的结束边界。结束正则要求 \texttt{finish} 数值后出现换行，防止流式读取在数值尚未完整到达时提前结束。
+
+脚本还检查必要字段并将整数字段显式转换。解析失败时会保留异常片段并给出错误信息。实验完成后，脚本清理对象文件、依赖文件、汇编清单和残留 QEMU 进程，保留策略镜像和 CSV 结果。

@@ -1,2 +1,296 @@
+% !TeX root = ../tjumain.tex
 \chapter{系统设计}
 
+\section{总体架构}
+
+\subsection{分层}
+
+整体结构划分为内核公共层、调度策略层、用户态接口层和宿主机实验层。整体调度使用策略模式，统一三种算法的抽象和使用。
+
+\begin{table}[htbp]
+  \centering
+  \caption{系统分层与主要模块}
+  \label{tab:architecture-layers}
+  \begin{tabular}{C{2.8cm}C{4.2cm}C{6.1cm}}
+    \toprule
+    \multicolumn{1}{C{2.8cm}}{层次} & \multicolumn{1}{C{4.2cm}}{主要文件} & \multicolumn{1}{C{6.1cm}}{职责} \\
+    \midrule
+    内核公共层 & \texttt{proc.c}、\texttt{trap.c}、\texttt{sched.c} & 维护进程状态、时钟记账、上下文切换、策略注册和统一回调 \\
+    调度策略层 & \texttt{sched\_rr.c}、\texttt{sched\_priority.c}、\texttt{sched\_mlfq.c} & 完成候选进程选择、时间片更新、唤醒反馈和抢占判断 \\
+    用户态接口层 & \texttt{schedinfo.c}、\texttt{schedbench.c}、\texttt{schedworkloads/} & 设置优先级、读取内核统计、产生微基准和场景负载 \\
+    宿主机实验层 & \texttt{run-schedbench.py}、\texttt{xv6\_runner.py}、\texttt{analysis/} & 构建策略镜像、驱动 QEMU、解析结果 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+公共调度器只负责选择策略、切换进程和维护所有策略共享的统计字段。每种算法通过同一组回调表达自身规则。该结构使 RR、SPQ 和 MLFQ 可以共享 XV6 的进程生命周期和陷阱处理路径，减少算法对比中的额外变量。
+
+\subsection{调度数据流}
+
+进程创建后由 \texttt{sched\_proc\_init} 初始化调度字段，并在进入 \texttt{RUNNABLE} 时记录就绪起点。调度器调用当前策略的 \texttt{select\_next} 获取一个已加锁的候选进程，更新累计就绪时间、首次运行时刻和调度次数，再通过 \texttt{swtch} 切换到该进程。
+
+进程执行期间，定时器中断调用 \texttt{update\_proc\_after\_tick}，统一递增运行时间并递减时间片。策略的 \texttt{should\_preempt} 决定当前 tick 后是否让出 CPU。进程主动让出、被时钟抢占或从睡眠中唤醒时，公共层分别触发 \texttt{on\_yield} 和 \texttt{on\_wakeup}，使算法更新自身状态：
+
+\begin{center}
+创建唤醒 $\rightarrow$ 进入就绪态 $\rightarrow$ 策略选择 $\rightarrow$ 上下文切换 $\rightarrow$ tick 记账 $\rightarrow$ 抢占或继续运行
+\end{center}
+
+\subsection{策略选择方式}
+
+内核保留 \texttt{current\_sched\_policy} 和 \texttt{sched\_policy\_switch}，可以在内核内部切换已注册策略。正式实验采用编译期宏 \texttt{SCHED\_DEFAULT\_POLICY}，分别构建 RR、SPQ 和 MLFQ 的独立内核及文件系统镜像。保证一次 QEMU 运行期间策略保持稳定，同时避免切换策略时覆盖其他算法的构建产物。
+
+\section{进程控制块与策略接口}
+
+\subsection{PCB 调度字段}
+
+三种策略共享同一套 PCB 扩展字段。这些字段统一由 \texttt{p->lock} 保护。系统调用获取快照时先持有目标进程锁，再将字段复制到临时内核结构，最后使用 \texttt{copyout} 返回用户空间，从而避免用户态直接访问内核地址。
+
+
+\begin{longtable}{C{3.4cm}C{2.4cm}C{6.9cm}}
+  \caption{PCB调度扩展字段}\label{tab:pcb-fields}\\[6pt]
+  \toprule
+  \multicolumn{1}{C{3.4cm}}{字段} & \multicolumn{1}{C{2.4cm}}{类型} & \multicolumn{1}{C{6.9cm}}{含义与更新规则} \\
+  \midrule
+  \endfirsthead
+
+  \multicolumn{3}{c}{表~\thetable（续）} \\[6pt]
+  \toprule
+  \multicolumn{1}{C{3.4cm}}{字段} & \multicolumn{1}{C{2.4cm}}{类型} & \multicolumn{1}{C{6.9cm}}{含义与更新规则} \\
+  \midrule
+  \endhead
+
+  \midrule
+  \multicolumn{3}{r}{续下页} \\
+  \endfoot
+
+  \bottomrule
+  \endlastfoot
+
+  \texttt{priority} & \texttt{int} & 静态优先级，数值越大，SPQ 中选择顺序越靠前 \\
+  \texttt{queue\_level} & \texttt{int} & MLFQ 队列层级，0 为最高层，2 为最低层 \\
+  \texttt{time\_slice} & \texttt{int} & 当前剩余时间片，每个运行 tick 后递减 \\
+  \texttt{run\_time} & \texttt{uint64} & 进程累计获得 CPU 的 tick 数 \\
+  \texttt{ready\_count} & \texttt{uint64} & 进入就绪态的累计次数 \\
+  \texttt{ready\_since} & \texttt{uint64} & 最近一次进入就绪态的时刻 \\
+  \texttt{ready\_ticks} & \texttt{uint64} & 本轮就绪等待时长，同时供 MLFQ 老化判断使用 \\
+  \texttt{total\_ready\_time} & \texttt{uint64} & 历次就绪等待时长之和 \\
+  \texttt{wait\_count} & \texttt{uint64} & 进入睡眠等待的累计次数 \\
+  \texttt{schedule\_count} & \texttt{uint64} & 被调度器选中的累计次数 \\
+  \texttt{create\_tick} & \texttt{uint64} & PCB 分配完成时的全局 tick \\
+  \texttt{first\_run\_tick} & \texttt{uint64} & 第一次被调度执行的全局 tick \\
+  \texttt{exit\_tick} & \texttt{uint64} & 进入僵尸态前记录的退出时刻 \\
+  \texttt{sched\_policy} & 枚举 & 最近一次运行该进程使用的调度策略 \\
+\end{longtable}
+
+
+\subsection{策略接口}
+
+策略对象使用函数指针描述算法行为：
+
+\begin{lstlisting}[language=C,caption={统一调度策略接口},label={lst:strategy-interface}]
+struct sched_strategy {
+  enum sched_policy policy;
+  const char *name;
+  struct proc *(*select_next)(void);
+  void (*on_tick)(struct proc *);
+  void (*on_yield)(struct proc *);
+  void (*on_wakeup)(struct proc *);
+  int (*should_preempt)(struct proc *);
+};
+\end{lstlisting}
+
+\texttt{select\_next} 返回一个已经持有 \texttt{p->lock} 的进程，供公共调度器直接切换。\texttt{on\_tick} 接收公共层完成记账后的进程状态；\texttt{on\_yield} 处理进程重新进入就绪态时的算法更新；\texttt{on\_wakeup} 处理睡眠唤醒反馈；\texttt{should\_preempt} 根据时间片和就绪队列情况决定是否抢占。
+
+\subsection{注册与回退机制}
+
+所有策略在 \texttt{schedinit} 中注册到固定大小的策略表。注册函数会检查策略编号、名称和每个必要回调，缺失回调的策略不会加入系统。若默认策略编号无效或对应策略未注册，公共层回退到 RR。策略读取和切换使用原子操作，避免多 CPU 对全局策略值的并发访问产生未定义结果。
+
+\section{调度算法设计}
+
+\subsection{时间片轮转算法}
+
+RR 为每个 CPU 保存独立游标。一次选择从游标位置开始环形扫描进程表，找到第一个 \texttt{RUNNABLE} 进程后，将游标移动到该进程之后。每个 tick 后 RR 都返回抢占结果，进程让出 CPU 时将时间片重置为 1。
+
+\begin{algorithm}[H]
+  \SetAlgoLined
+  \KwIn{进程表 $P$，当前 CPU 编号 $c$，游标 $cursor[c]$}
+  \KwOut{下一个可运行进程或空值}
+  $start \leftarrow cursor[c]$\;
+  \For{$offset \leftarrow 0$ \KwTo $NPROC-1$}{
+    $i \leftarrow (start+offset) \bmod NPROC$\;
+    加锁 $P[i]$\;
+    \If{$P[i].state=RUNNABLE$}{
+      $cursor[c] \leftarrow (i+1) \bmod NPROC$\;
+      \Return $P[i]$\;
+    }
+    解锁 $P[i]$\;
+  }
+  \Return 空值\;
+  \caption{RR 进程选择算法}
+  \label{alg:rr}
+\end{algorithm}
+
+独立游标避免多个 CPU 共享同一轮转位置。同一 CPU 连续调度时也不会总从进程表头开始，降低固定进程槽位带来的偏序。
+
+\subsection{静态优先级队列算法}
+
+SPQ 在所有可运行进程中选择 \texttt{priority} 最大者。同优先级任务依靠每 CPU 游标决定扫描顺序，因此仍具有轮转效果。扫描期间每次只持有一个进程锁，保存候选指针和优先级后立即释放；扫描完成后重新锁定候选并检查其状态，若候选已经睡眠或退出，则重新扫描。
+
+\begin{algorithm}[H]
+  \SetAlgoLined
+  \KwIn{进程表 $P$，当前 CPU 编号 $c$，游标 $cursor[c]$}
+  \KwOut{最高优先级的可运行进程}
+  \Repeat{获得状态仍为 \texttt{RUNNABLE} 的候选进程}{
+    $best \leftarrow \varnothing$，$bestPriority \leftarrow 0$\;
+    从 $cursor[c]$ 开始环形扫描进程表\;
+    \ForEach{进程 $p$}{
+      短暂加锁 $p$\;
+      \If{$p.state=RUNNABLE$ 且 $best=\varnothing$ 或 $p.priority>bestPriority$}{
+        $best \leftarrow p$，$bestPriority \leftarrow p.priority$\;
+      }
+      解锁 $p$\;
+    }
+    \If{$best=\varnothing$}{\Return 空值\;}
+    重新加锁 $best$ 并校验状态\;
+  }
+  更新 $cursor[c]$ 并返回 $best$\;
+  \caption{静态优先级队列选择算法}
+  \label{alg:spq}
+\end{algorithm}
+
+SPQ 的优先级不会随运行行为自动改变。该策略适合验证显式优先级控制，也可以作为 RR 与动态 MLFQ 之间的对照组。
+
+\subsection{多级反馈队列算法}
+
+MLFQ 采用三级队列，参数见表~\ref{tab:mlfq-parameters}。高层队列使用短时间片，优先保证新任务和频繁阻塞任务的响应；低层队列使用较长时间片，减少长任务频繁切换产生的开销。
+
+\begin{table}[htbp]
+  \centering
+  \caption{MLFQ 队列参数}
+  \label{tab:mlfq-parameters}
+  \begin{tabular}{cccc}
+    \toprule
+    队列层级 & 相对优先级 & 时间片 & 主要进程特征 \\
+    \midrule
+    0 & 最高 & 1 tick & 新进程、刚唤醒的交互或 I/O 进程 \\
+    1 & 中等 & 2 tick & 已消耗一个完整高层时间片的进程 \\
+    2 & 最低 & 4 tick & 持续占用 CPU 的长任务 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+MLFQ 选择进程前会计算 \texttt{ticks-ready\_since}。就绪等待达到 8 tick 且当前层级大于 0 时，进程提升一级并获得对应层级的新时间片。选择阶段优先比较队列层级，层级数值越小越先执行；同层进程依靠每 CPU 游标轮转。设进程当前队列层级为 $q\in\{0,1,2\}$，剩余时间片为 $r$，各层时间片长度满足：
+
+\begin{equation}
+  quantum(q)=2^q,\qquad q\in\{0,1,2\}.
+\end{equation}
+
+调度过程由候选选择、运行记账和反馈迁移三个阶段组成：
+
+\begin{enumerate}
+  \item \textbf{候选选择与同层轮转}：调度器从当前 CPU 的 \texttt{mlfq\_cursor} 开始环形扫描进程表，优先选择 $q$ 最小的 \texttt{RUNNABLE} 进程。同一层内，先被游标扫描到的进程获选；选择完成后游标移到该进程之后，从而实现同层 RR。
+  \item \textbf{运行记账}：每发生一个时钟 tick，公共调度层递增 \texttt{run\_time} 并将 $r$ 减 1。$r$ 降至 0 时，当前进程在本 tick 结束后让出 CPU。
+  \item \textbf{耗尽降级}：进程完整使用当前时间片后执行 $q' = \min(q+1,2)$，并装载 $quantum(q')$。该规则逐步降低持续占用 CPU 的计算型任务优先级。
+  \item \textbf{唤醒提升}：睡眠进程被唤醒时执行 $q' = \max(q-1,0)$，并重新装载对应时间片，使频繁等待 I/O 的进程更快获得 CPU。
+  \item \textbf{高层抢占}：若进程尚有剩余时间片，但系统中出现层级更高的可运行进程，则在当前 tick 结束后抢占。被抢占进程保留当前层级和剩余时间片，重新调度后继续使用。
+  \item \textbf{老化防饥饿}：每次选择前检查就绪等待时间。进程连续等待达到 8 tick 时提升一级、重置时间片和等待起点；若之后继续等待，可再次逐级提升。
+\end{enumerate}
+
+\medskip
+三类队列迁移可以统一表示为：
+
+\begingroup
+\setlength{\abovedisplayskip}{4pt}
+\begin{equation}
+q'=
+\begin{cases}
+\min(q+1,2), & r=0\text{，完整耗尽时间片},\\
+\max(q-1,0), & \text{睡眠后被唤醒},\\
+\max(q-1,0), & ticks-ready\_since\ge 8,\\
+q, & \text{被更高层任务抢占}.
+\end{cases}
+\end{equation}
+\endgroup
+
+算法~\ref{alg:mlfq} 给出候选选择、老化、降级、唤醒提升和抢占判断的完整流程。扫描阶段每次只持有一个进程锁；候选确定后重新加锁并校验状态，避免多 CPU 环境下返回已经睡眠或退出的进程。
+
+\begin{algorithm}[H]
+  \SetAlgoLined
+  \KwIn{进程表 $P$，三级队列参数，老化阈值 $A=8$}
+  \KwOut{下一个运行进程及更新后的反馈状态}
+  从当前 CPU 游标开始扫描全部进程\;
+  \ForEach{可运行进程 $p$}{
+    $wait \leftarrow ticks-p.ready\_since$\;
+    \If{$wait \ge A$ 且 $p.queue\_level>0$}{
+      $p.queue\_level \leftarrow p.queue\_level-1$\;
+      重置为新层级时间片\;
+    }
+    选择队列层级最小的进程作为候选\;
+  }
+  重新加锁并校验候选状态，校验失败则重新扫描\;
+  \If{进程用完时间片后让出 CPU}{
+    将其降低一级，并装载新层级时间片\;
+  }
+  \If{进程从睡眠状态唤醒}{
+    将其提升一级，并装载新层级时间片\;
+  }
+  \If{出现层级高于当前进程的可运行进程}{
+    当前 tick 结束后抢占\;
+  }
+  \Return 最高层级候选进程\;
+  \caption{MLFQ 选择与反馈更新算法}
+  \label{alg:mlfq}
+\end{algorithm}
+
+当前实现使用逐进程老化提升，没有周期性地将所有进程同时重置到最高队列。该选择减少了全局批量更新，同时保留了低层进程逐步获得调度机会的能力。
+
+\section{进程监控接口}
+
+\subsection{系统调用}
+
+用户态通过三个系统调用访问调度状态。\texttt{get\_psinfo} 和 \texttt{sys\_stat} 都在内核栈上构造临时结构，再通过 \texttt{copyout} 写入当前进程的用户页表。该路径复用 XV6 标准系统调用参数和地址检查机制。
+
+\begin{table}[htbp]
+  \centering
+  \caption{调度监控系统调用}
+  \label{tab:sched-syscalls}
+  \begin{tabular}{C{2.5cm}C{4.6cm}C{6.2cm}}
+    \toprule
+    \multicolumn{1}{C{2.5cm}}{系统调用} & \multicolumn{1}{C{4.6cm}}{参数与返回值} & \multicolumn{1}{C{6.2cm}}{功能} \\
+    \midrule
+    \texttt{set\_prio} & \texttt{pid, priority}；成功返回 0 & 扫描进程表并修改指定进程的静态优先级 \\
+    \texttt{get\_psinfo} & \texttt{pid, psinfo*}；成功返回 0 & 获取单个进程的状态、队列、时间片和时序统计快照 \\
+    \texttt{sys\_stat} & \texttt{sched\_stat*}；成功返回 0 & 汇总系统中的进程数量、状态分布和累计调度统计 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\subsection{统计口径}
+
+微基准和场景测试使用以下指标：
+
+\begin{align}
+T_i &= finish_i-start_i, \\
+R_i &= first_i-start_i, \\
+R_i^{kernel} &= first\_run\_tick_i-create\_tick_i, \\
+W_i &= \frac{T_i}{service_i}, \\
+Throughput &= \frac{jobs}{experiment\_finish-experiment\_start}, \\
+CPUShare_i &= \frac{run\_ticks_i}{experiment\_finish-experiment\_start}.
+\end{align}
+
+其中，$T_i$ 为周转时间，$R_i$ 为用户态首次完成工作后的响应时间，$R_i^{kernel}$ 为进程创建到首次获得 CPU 的内核响应时间，$W_i$ 为带权周转时间。脚本还计算平均每次调度前的就绪等待：
+
+\begin{equation}
+AvgReady_i=\frac{total\_ready\_time_i}{schedule\_count_i}.
+\end{equation}
+
+\section{实验系统设计}
+
+\subsection{负载模型}
+
+\texttt{schedbench} 按任务编号循环创建 CPU、I/O 和 mixed 三类子进程。CPU 任务执行整数计算，I/O 任务重复睡眠，mixed 任务在计算后睡眠。\texttt{schedscene} 提供更接近实际路径的场景：计算场景执行整数哈希，I/O 场景经过 XV6 文件系统和 virtio 磁盘进行写入、读取与删除，混合场景按 compute、io、interactive 循环分配任务。
+
+\subsection{构建与运行隔离}
+
+Makefile 提供 \texttt{make rr}、\texttt{make spq} 和 \texttt{make mlfq}。每个目标使用对应的 \texttt{SCHED\_DEFAULT\_POLICY} 编译内核，并将内核与文件系统镜像保存到 \texttt{build/policies/<name>/}。实验脚本优先复用已存在的策略镜像，源码变化后通过 \texttt{make policies-clean} 强制刷新。

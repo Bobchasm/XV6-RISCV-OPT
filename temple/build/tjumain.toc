@@ -1,5 +1,65 @@
-\contentsline {chapter}{\numberline {1}背景}{1}{chapter.1}%
-\contentsline {chapter}{\numberline {2}系统设计}{2}{chapter.2}%
-\contentsline {chapter}{\numberline {3}系统实现}{3}{chapter.3}%
-\contentsline {chapter}{\numberline {4}AI使用报告}{4}{chapter.4}%
+\contentsline {chapter}{分工}{1}{chapter*.3}%
+\contentsline {chapter}{\numberline {1}背景}{2}{chapter.1}%
+\contentsline {section}{\numberline {1.1}选题}{2}{section.1.1}%
+\contentsline {section}{\numberline {1.2}XV6-RISC-V 调度基础}{2}{section.1.2}%
+\contentsline {subsection}{\numberline {1.2.1}进程状态与调度主循环}{2}{subsection.1.2.1}%
+\contentsline {subsection}{\numberline {1.2.2}时钟中断与抢占}{3}{subsection.1.2.2}%
+\contentsline {subsection}{\numberline {1.2.3}基线调度局限}{3}{subsection.1.2.3}%
+\contentsline {chapter}{\numberline {2}系统设计}{5}{chapter.2}%
+\contentsline {section}{\numberline {2.1}总体架构}{5}{section.2.1}%
+\contentsline {subsection}{\numberline {2.1.1}分层}{5}{subsection.2.1.1}%
+\contentsline {subsection}{\numberline {2.1.2}调度数据流}{5}{subsection.2.1.2}%
+\contentsline {subsection}{\numberline {2.1.3}策略选择方式}{6}{subsection.2.1.3}%
+\contentsline {section}{\numberline {2.2}进程控制块与策略接口}{6}{section.2.2}%
+\contentsline {subsection}{\numberline {2.2.1}PCB 调度字段}{6}{subsection.2.2.1}%
+\contentsline {subsection}{\numberline {2.2.2}策略接口}{7}{subsection.2.2.2}%
+\contentsline {subsection}{\numberline {2.2.3}注册与回退机制}{7}{subsection.2.2.3}%
+\contentsline {section}{\numberline {2.3}调度算法设计}{8}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}时间片轮转算法}{8}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}静态优先级队列算法}{8}{subsection.2.3.2}%
+\contentsline {subsection}{\numberline {2.3.3}多级反馈队列算法}{9}{subsection.2.3.3}%
+\contentsline {section}{\numberline {2.4}进程监控接口}{11}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}系统调用}{11}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}统计口径}{12}{subsection.2.4.2}%
+\contentsline {section}{\numberline {2.5}实验系统设计}{12}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}负载模型}{12}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}构建与运行隔离}{13}{subsection.2.5.2}%
+\contentsline {chapter}{\numberline {3}系统实现}{14}{chapter.3}%
+\contentsline {section}{\numberline {3.1}公共调度框架实现}{14}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}策略注册与统一分发}{14}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}调度主循环改造}{14}{subsection.3.1.2}%
+\contentsline {subsection}{\numberline {3.1.3}进程生命周期记账}{15}{subsection.3.1.3}%
+\contentsline {section}{\numberline {3.2}调度策略实现}{16}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}RR 环形扫描}{16}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}SPQ 候选选择与锁处理}{16}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.2.3}MLFQ 队列选择与老化}{17}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.2.4}MLFQ 降级、唤醒提升与抢占}{17}{subsection.3.2.4}%
+\contentsline {section}{\numberline {3.3}进程监控实现}{18}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}系统调用链路}{18}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}快照复制与一致性}{18}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}用户态监控程序}{18}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}测试程序与自动化工具}{19}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}微基准负载}{19}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}场景化负载}{19}{subsection.3.4.2}%
+\contentsline {subsection}{\numberline {3.4.3}QEMU 驱动与结果解析}{19}{subsection.3.4.3}%
+\contentsline {chapter}{\numberline {4}实验验证与结果分析}{20}{chapter.4}%
+\contentsline {section}{\numberline {4.1}实验环境与矩阵}{20}{section.4.1}%
+\contentsline {section}{\numberline {4.2}工作量扩展结果}{20}{section.4.2}%
+\contentsline {section}{\numberline {4.3}并发度扩展结果}{21}{section.4.3}%
+\contentsline {section}{\numberline {4.4}场景化测试结果}{21}{section.4.4}%
+\contentsline {section}{\numberline {4.5}专项实验}{22}{section.4.5}%
+\contentsline {subsection}{\numberline {4.5.1}从单一调度器到策略框架}{22}{subsection.4.5.1}%
+\contentsline {subsection}{\numberline {4.5.2}多核扫描锁问题}{22}{subsection.4.5.2}%
+\contentsline {subsection}{\numberline {4.5.3}QEMU 管道与进程清理}{23}{subsection.4.5.3}%
+\contentsline {subsection}{\numberline {4.5.4}并发输出与字段校验}{23}{subsection.4.5.4}%
+\contentsline {section}{\numberline {4.6}局限性与改进方向}{23}{section.4.6}%
+\contentsline {subsection}{\numberline {4.6.1}实验精度限制}{23}{subsection.4.6.1}%
+\contentsline {subsection}{\numberline {4.6.2}算法参数限制}{23}{subsection.4.6.2}%
+\contentsline {subsection}{\numberline {4.6.3}实现范围限制}{23}{subsection.4.6.3}%
+\contentsline {subsection}{\numberline {4.6.4}测试环境限制}{24}{subsection.4.6.4}%
+\contentsline {chapter}{\numberline {5}AI使用报告}{25}{chapter.5}%
+\contentsline {section}{\numberline {5.1}AI 工具使用概况}{25}{section.5.1}%
+\contentsline {section}{\numberline {5.2}主要使用场合与所起作用}{25}{section.5.2}%
+\contentsline {section}{\numberline {5.3}人与 AI 的协作方式和过程}{25}{section.5.3}%
+\contentsline {section}{\numberline {5.4}典型案例、验证与总结}{26}{section.5.4}%
 \contentsfinish 

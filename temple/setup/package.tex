@@ -7,7 +7,7 @@
 \usepackage{graphicx}                       % 支持插图处理
 \usepackage{iftex}
 
-\usepackage[a4paper,top=27.5mm, bottom=25.4mm, left=25.7mm, right=25.7mm, head=15mm,headsep=4true mm,foot=17.5mm, footskip=10mm]{geometry}
+\usepackage[a4paper,top=27.5mm, bottom=25.4mm, left=25.7mm, right=25.7mm, head=15mm,headsep=12true mm,foot=17.5mm, footskip=10mm]{geometry}
                                             % 支持版面尺寸设置
 \usepackage[squaren]{SIunits}               % 支持国际标准单位
 
@@ -22,6 +22,7 @@
 \usepackage{amsmath}                        % AMSLaTeX宏包 用来排出更加漂亮的公式
 \usepackage{amssymb}                        % 数学符号生成命令
 \usepackage[below]{placeins}    %允许上一个section的浮动图形出现在下一个section的开始部分,还提供\FloatBarrier命令,使所有未处理的浮动图形立即被处理
+\usepackage{float}                          % 提供 H 选项，固定关键表格位置
 \usepackage{multirow}                       % 使用Multirow宏包，使得表格可以合并多个row格
 \usepackage{booktabs}                       % 表格，横的粗线；\specialrule{1pt}{0pt}{0pt}
 \usepackage{longtable}                      % 支持跨页的表格。
@@ -85,6 +86,9 @@
 \lstset{style=tjucommon}
 %支持算法环境
 \usepackage[boxed,ruled,lined]{algorithm2e}
+\renewcommand{\algorithmcfname}{算法}
+\setlength{\interspacetitleruled}{5pt}      % 增加算法标题行的上下留白
+\SetAlgoSkip{medskip}                       % 算法与上下正文之间留出明显间距
 \usepackage{algorithmic}
 
 \usepackage{array}
@@ -131,8 +135,6 @@
 \setCJKmainfont{simsun.ttc}[Path=./]
 \setCJKfamilyfont{zhsong}{simsun.ttc}[Path=./]
 \setCJKfamilyfont{zhhei}{simhei.ttf}[Path=./]
-\setCJKfamilyfont{zhfs}{simfang.ttf}[Path=./]
-\setCJKfamilyfont{zhkai}{simkai.ttf}[Path=./]
 
 % \setCJKmainfont { FandolSong-Regular }
 %       [

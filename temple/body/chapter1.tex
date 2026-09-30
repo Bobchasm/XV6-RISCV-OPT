@@ -1,1 +1,64 @@
+% !TeX root = ../tjumain.tex
 \chapter{背景}
+
+\section{选题}
+
+选择针对 XV6-RISC-V 平台的多级反馈队列调度优化与进程监控。要求在 XV6 原生时间片轮转调度 (RR) 的基础上，引入静态优先级队列和三级多级反馈队列，并增加进程优先级、队列层级、剩余时间片、运行时间和等待状态等统计字段。系统还需要提供用户态监控接口，通过 CPU 密集型、I/O 密集型和混合交互型负载，对 RR、静态优先级队列和 MLFQ 三种策略进行对比。
+
+主要工作如下：
+
+\begin{itemize}
+  \item 重构调度入口，将算法选择与上下文切换分离；
+  \item 实现 RR、SPQ 和 MLFQ 调度策略；
+  \item 扩展进程控制块，维护调度和时序统计；
+  \item 调度监控系统调用和用户态演示程序；
+  \item 微基准、场景负载测试；
+\end{itemize}
+
+\section{XV6-RISC-V 调度基础}
+
+\subsection{进程状态与调度主循环}
+
+XV6 使用 struct proc 描述进程。一个进程在生命周期中会经过 \texttt{USED}、\texttt{RUNNABLE}、\texttt{RUNNING}、\texttt{SLEEPING} 和 \texttt{ZOMBIE} 等状态。调度器只从 \texttt{RUNNABLE} 状态的进程中选择候选者，将其状态更新为 \texttt{RUNNING}，随后调用 \texttt{swtch} 完成上下文切换。
+
+原生调度器抽象如下。其核心特点是顺序扫描进程表，只要发现可运行进程就立即执行。扫描到进程表尾部后重新开始，因此整体行为接近简单轮转。
+
+\begin{lstlisting}[language=C,caption={XV6 基线调度流程},label={lst:baseline-scheduler}]
+for (;;) {
+  intr_on();
+  intr_off();
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state == RUNNABLE) {
+      p->state = RUNNING;
+      cpu->proc = p;
+      swtch(&cpu->context, &p->context);
+      cpu->proc = 0;
+    }
+    release(&p->lock);
+  }
+}
+\end{lstlisting}
+
+调度器运行时需要持有目标进程的锁。进程从调度器返回时，必须已经完成状态更新，并重新持有自身锁。该约束保证状态转换和上下文切换之间不会出现可见的中间状态，也是后续重构调度策略时必须保留的内核不变量。
+
+\subsection{时钟中断与抢占}
+
+XV6 通过 RISC-V 定时器中断推进全局 \texttt{ticks}。用户进程或内核线程收到定时器中断后进入陷阱处理函数，内核记录本 tick 的执行情况，并根据当前调度规则判断是否调用 \texttt{yield}。\texttt{yield} 将当前进程重新标记为 \texttt{RUNNABLE}，再切回每 CPU 调度器。这一执行链可表示为：
+
+\begin{center}
+用户态或内核态运行 $\rightarrow$ 定时器中断 $\rightarrow$ 运行时间记账 $\rightarrow$ 抢占判断 $\rightarrow$ \texttt{yield} $\rightarrow$ 调度器选择下一进程。
+\end{center}
+
+原生 RR 在每个 tick 后让出 CPU，所有进程使用相同的调度规则。该机制结构清晰，适合教学和功能验证；当任务类型存在明显差异时，单一时间片难以同时兼顾交互响应和长任务吞吐。
+
+\subsection{基线调度局限}
+
+\begin{itemize}
+    \item 缺少任务区分：CPU 密集型、I/O 密集型和短交互任务处于同一调度平面，调度器无法利用任务行为差异。 \\
+    \item 缺少动态反馈：进程完整消耗时间片或频繁阻塞后，后续调度待遇不发生变化。 \\
+    \item 缺少优先级接口：用户程序无法设置调度优先级，也无法验证优先级是否影响选择结果。 \\
+    \item 可观测性有限：常规 \texttt{ps} 类信息缺失，难以获取队列层级、首次运行时间、累计就绪等待等指标。 \\
+    \item 对比条件不统一：直接修改调度循环会造成不同算法使用不同代码路径，增加实验变量和维护成本。 \\
+\end{itemize}

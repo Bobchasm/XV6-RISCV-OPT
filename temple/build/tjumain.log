@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.6.5)  29 SEP 2026 11:02
+This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.6.5)  30 SEP 2026 12:08
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -569,10 +569,17 @@ LaTeX Font Info:    Overwriting math alphabet `\mathfrak' in version `bold'
 (Font)                  U/euf/m/n --> U/euf/b/n on input line 106.
 )) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/placeins/placeins.sty
 Package: placeins 2005/04/18  v 2.2
+) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/float/float.sty
+Package: float 2001/11/08 v1.3d Float enhancements (AL)
+\c@float@type=\count342
+\float@exts=\toks26
+\float@box=\box60
+\@float@everytoks=\toks27
+\@floatcapt=\box61
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/multirow/multirow.sty
 Package: multirow 2024/11/12 v2.9 Span multiple rows of a table
 \multirow@colwidth=\skip80
-\multirow@cntb=\count342
+\multirow@cntb=\count343
 \multirow@dima=\skip81
 \bigstrutjot=\dimen269
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/booktabs/booktabs.sty
@@ -587,12 +594,12 @@ Package: booktabs 2020/01/12 v1.61803398 Publication quality tables
 \cmidrulesep=\dimen277
 \cmidrulekern=\dimen278
 \defaultaddspace=\dimen279
-\@cmidla=\count343
-\@cmidlb=\count344
+\@cmidla=\count344
+\@cmidlb=\count345
 \@aboverulesep=\dimen280
 \@belowrulesep=\dimen281
-\@thisruleclass=\count345
-\@lastruleclass=\count346
+\@thisruleclass=\count346
+\@lastruleclass=\count347
 \@thisrulewidth=\dimen282
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/tools/longtable.sty
 Package: longtable 2026-01-28 v4.27 Multi-page Table package (DPC)
@@ -600,37 +607,37 @@ Package: longtable 2026-01-28 v4.27 Multi-page Table package (DPC)
 \LTright=\skip83
 \LTpre=\skip84
 \LTpost=\skip85
-\LTchunksize=\count347
+\LTchunksize=\count348
 \LTcapwidth=\dimen283
-\LT@head=\box60
-\LT@firsthead=\box61
-\LT@foot=\box62
-\LT@lastfoot=\box63
-\LT@gbox=\box64
-\LT@cols=\count348
-\LT@rows=\count349
-\c@LT@tables=\count350
-\c@LT@chunks=\count351
-\LT@p@ftn=\toks26
+\LT@head=\box62
+\LT@firsthead=\box63
+\LT@foot=\box64
+\LT@lastfoot=\box65
+\LT@gbox=\box66
+\LT@cols=\count349
+\LT@rows=\count350
+\c@LT@tables=\count351
+\c@LT@chunks=\count352
+\LT@p@ftn=\toks28
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/tools/tabularx.sty
 Package: tabularx 2023/12/11 v2.12a `tabularx' package (DPC)
  (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/tools/array.sty
 Package: array 2026/02/24 v2.7b Tabular extension package (FMi)
 \col@sep=\dimen284
-\ar@mcellbox=\box65
+\ar@mcellbox=\box67
 \extrarowheight=\dimen285
-\NC@list=\toks27
+\NC@list=\toks29
 \extratabsurround=\skip86
 \backup@length=\skip87
-\ar@cellbox=\box66
+\ar@cellbox=\box68
 )
 \TX@col@width=\dimen286
 \TX@old@table=\dimen287
 \TX@old@col=\dimen288
 \TX@target=\dimen289
 \TX@delta=\dimen290
-\TX@cols=\count352
-\TX@ftn=\toks28
+\TX@cols=\count353
+\TX@ftn=\toks30
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/subfigure/subfigure.sty
 Package: subfigure 2002/03/15 v2.1.5 subfigure package
 \subfigtopskip=\skip88
@@ -639,10 +646,10 @@ Package: subfigure 2002/03/15 v2.1.5 subfigure package
 \subfigbottomskip=\skip90
 \subfigcapmargin=\dimen292
 \subfiglabelskip=\skip91
-\c@subfigure=\count353
-\c@lofdepth=\count354
-\c@subtable=\count355
-\c@lotdepth=\count356
+\c@subfigure=\count354
+\c@lofdepth=\count355
+\c@subtable=\count356
+\c@lotdepth=\count357
 
 ****************************************
 * Local config file subfigure.cfg used *
@@ -656,33 +663,33 @@ Package: ccaption 2011/08/07 v3.2c Extended captioning and new floats
 \@contindw=\skip95
 \abovelegendskip=\skip96
 \belowlegendskip=\skip97
-\c@@contsubnum=\count357
-\c@newflo@tctr=\count358
+\c@@contsubnum=\count358
+\c@newflo@tctr=\count359
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/natbib/natbib.sty
 Package: natbib 2010/09/13 8.31b (PWD, AO)
 \bibhang=\skip98
 \bibsep=\skip99
 LaTeX Info: Redefining \cite on input line 694.
-\c@NAT@ctr=\count359
+\c@NAT@ctr=\count360
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/enumitem/enumitem.sty
 Package: enumitem 2025/02/06 v3.11 Customized lists
 \labelindent=\skip100
 \enit@outerparindent=\dimen293
-\enit@toks=\toks29
-\enit@inbox=\box67
-\enit@count@id=\count360
-\enitdp@description=\count361
+\enit@toks=\toks31
+\enit@inbox=\box69
+\enit@count@id=\count361
+\enitdp@description=\count362
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/tools/calc.sty
 Package: calc 2025/03/01 v4.3b Infix arithmetic (KKT,FJ)
-\calc@Acount=\count362
-\calc@Bcount=\count363
+\calc@Acount=\count363
+\calc@Bcount=\count364
 \calc@Adimen=\dimen294
 \calc@Bdimen=\dimen295
 \calc@Askip=\skip101
 \calc@Bskip=\skip102
 LaTeX Info: Redefining \setlength on input line 86.
 LaTeX Info: Redefining \addtolength on input line 87.
-\calc@Ccount=\count364
+\calc@Ccount=\count365
 \calc@Cskip=\skip103
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/txfonts/txfonts.sty
 Package: txfonts 2008/01/22 v3.2.1
@@ -785,47 +792,47 @@ Package: ntheorem 2011/08/15 1.33
 (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/base/ifthen.sty
 Package: ifthen 2024/03/16 v1.1e Standard LaTeX ifthen package (DPC)
 )
-\theorem@style=\toks30
-\theorem@@style=\toks31
-\theorembodyfont=\toks32
-\theoremnumbering=\toks33
+\theorem@style=\toks32
+\theorem@@style=\toks33
+\theorembodyfont=\toks34
+\theoremnumbering=\toks35
 \theorempreskipamount=\skip104
 \theorempostskipamount=\skip105
 \theoremframepreskipamount=\skip106
 \theoremframepostskipamount=\skip107
 \theoreminframepreskipamount=\skip108
 \theoreminframepostskipamount=\skip109
-\theorem@preskip=\toks34
-\theorem@postskip=\toks35
-\theorem@framepreskip=\toks36
-\theorem@framepostskip=\toks37
-\theorem@inframepreskip=\toks38
-\theorem@inframepostskip=\toks39
+\theorem@preskip=\toks36
+\theorem@postskip=\toks37
+\theorem@framepreskip=\toks38
+\theorem@framepostskip=\toks39
+\theorem@inframepreskip=\toks40
+\theorem@inframepostskip=\toks41
 \theoremindent=\dimen296
 \theorem@indent=\dimen297
 \theoremrightindent=\dimen298
 \theorem@rightindent=\dimen299
-\theoremheaderfont=\toks40
-\theoremseparator=\toks41
-\theoremprework=\toks42
-\theorempostwork=\toks43
-\theoremsymbol=\toks44
-\qedsymbol=\toks45
-\theoremkeyword=\toks46
+\theoremheaderfont=\toks42
+\theoremseparator=\toks43
+\theoremprework=\toks44
+\theorempostwork=\toks45
+\theoremsymbol=\toks46
 \qedsymbol=\toks47
+\theoremkeyword=\toks48
+\qedsymbol=\toks49
 \thm@topsep=\skip110
 \thm@topsepadd=\skip111
 Package ntheorem Info: Option `thmmarks' loaded on input line 1175.
-\c@endNonectr=\count365
-\c@currNonectr=\count366
+\c@endNonectr=\count366
+\c@currNonectr=\count367
 \mysavskip=\skip112
 Package ntheorem Info: option `amsmath' handling for `thmmarks' loaded on input line 1175.
 \thm@amstmpdepth=\dimen300
 \tagwidth=\dimen301
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/cjk/texinput/CJKnumb.sty
 Package: CJKnumb 2021/10/16 4.8.5
-\CJK@q=\count367
-\CJK@r=\count368
+\CJK@q=\count368
+\CJK@r=\count369
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/xcolor/xcolor.sty
 Package: xcolor 2024/09/29 v3.02 LaTeX color extensions (UK)
  (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/graphics-cfg/color.cfg
@@ -843,33 +850,33 @@ Package xcolor Info: Model `HSB' substituted by `hsb' on input line 1370.
 Package xcolor Info: Model `Gray' substituted by `gray' on input line 1371.
 Package xcolor Info: Model `wave' substituted by `hsb' on input line 1372.
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/listings/listings.sty
-\lst@mode=\count369
-\lst@gtempboxa=\box68
-\lst@token=\toks48
-\lst@length=\count370
+\lst@mode=\count370
+\lst@gtempboxa=\box70
+\lst@token=\toks50
+\lst@length=\count371
 \lst@currlwidth=\dimen302
-\lst@column=\count371
-\lst@pos=\count372
+\lst@column=\count372
+\lst@pos=\count373
 \lst@lostspace=\dimen303
 \lst@width=\dimen304
-\lst@newlines=\count373
-\lst@lineno=\count374
+\lst@newlines=\count374
+\lst@lineno=\count375
 \lst@maxwidth=\dimen305
  (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/listings/lstpatch.sty
 File: lstpatch.sty 2025/11/14 1.11b (Carsten Heinz)
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/listings/lstmisc.sty
 File: lstmisc.sty 2025/11/14 1.11b (Carsten Heinz)
-\c@lstnumber=\count375
-\lst@skipnumbers=\count376
-\lst@framebox=\box69
+\c@lstnumber=\count376
+\lst@skipnumbers=\count377
+\lst@framebox=\box71
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/listings/listings.cfg
 File: listings.cfg 2025/11/14 1.11b listings configuration
 ))
 Package: listings 2025/11/14 1.11b (Carsten Heinz)
  (/home/bobchasm/.TinyTeX/texmf-dist/tex/xelatex/xecjk/xeCJK-listings.sty
 Package: xeCJK-listings 2022/08/05 v3.9.1 xeCJK patch file for listings
-\l__xeCJK_listings_max_char_int=\count377
-\l__xeCJK_listings_flag_int=\count378
+\l__xeCJK_listings_max_char_int=\count378
+\l__xeCJK_listings_flag_int=\count379
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/listings/lstlang1.sty
 File: lstlang1.sty 2025/11/14 1.11b listings language file
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/listings/lstmisc.sty
@@ -879,11 +886,11 @@ Invalid UTF-8 byte or sequence at line 284 replaced by U+FFFD.
 Invalid UTF-8 byte or sequence at line 299 replaced by U+FFFD.
 Invalid UTF-8 byte or sequence at line 550 replaced by U+FFFD.
 Package: algorithm2e 2017/07/18 v5.2 algorithms environments
-\c@AlgoLine=\count379
+\c@AlgoLine=\count380
 \algocf@hangindent=\skip113
  (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/ifoddpage/ifoddpage.sty
 Package: ifoddpage 2022/10/18 v1.2 Conditionals for odd/even page detection
-\c@checkoddpage=\count380
+\c@checkoddpage=\count381
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/tools/xspace.sty
 Package: xspace 2014/10/28 v1.13 Space after command names (DPC,MH)
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/relsize/relsize.sty
@@ -904,33 +911,33 @@ Package: relsize 2013/03/29 ver 4.1
 \interspacealgoruled=\dimen310
 \interspacetitleboxruled=\dimen311
 \algocf@ruledwidth=\skip122
-\algocf@inoutbox=\box70
-\algocf@inputbox=\box71
+\algocf@inoutbox=\box72
+\algocf@inputbox=\box73
 \AlCapSkip=\skip123
 \AlCapHSkip=\skip124
 \algoskipindent=\skip125
-\algocf@nlbox=\box72
-\algocf@hangingbox=\box73
-\algocf@untilbox=\box74
+\algocf@nlbox=\box74
+\algocf@hangingbox=\box75
+\algocf@untilbox=\box76
 \algocf@skipuntil=\skip126
-\algocf@capbox=\box75
+\algocf@capbox=\box77
 \algocf@lcaptionbox=\skip127
 \algoheightruledefault=\skip128
 \algoheightrule=\skip129
 \algotitleheightruledefault=\skip130
 \algotitleheightrule=\skip131
-\c@algocfline=\count381
-\c@algocfproc=\count382
-\c@algocf=\count383
-\algocf@algoframe=\box76
-\algocf@algobox=\box77
+\c@algocfline=\count382
+\c@algocfproc=\count383
+\c@algocf=\count384
+\algocf@algoframe=\box78
+\algocf@algobox=\box79
 ) (/home/bobchasm/.TinyTeX/texmf-dist/tex/latex/algorithms/algorithmic.sty
 Invalid UTF-8 byte or sequence at line 11 replaced by U+FFFD.
 Package: algorithmic 2009/08/24 v0.1 Document Style `algorithmic'
-\c@ALC@unique=\count384
-\c@ALC@line=\count385
-\c@ALC@rem=\count386
-\c@ALC@depth=\count387
+\c@ALC@unique=\count385
+\c@ALC@line=\count386
+\c@ALC@rem=\count387
+\c@ALC@depth=\count388
 \ALC@tlm=\skip132
 \algorithmicindent=\skip133
 )
@@ -938,11 +945,11 @@ Package: algorithmic 2009/08/24 v0.1 Document Style `algorithmic'
 Package xeCJK Warning: Redefining CJKfamily `\CJKrmdefault'
 (xeCJK)                (FandolSong-Regular(0)).
 
-LaTeX Font Info:    Trying to load font information for TU+txr on input line 131.
-LaTeX Font Info:    No file TUtxr.fd. on input line 131.
+LaTeX Font Info:    Trying to load font information for TU+txr on input line 135.
+LaTeX Font Info:    No file TUtxr.fd. on input line 135.
 
 LaTeX Font Warning: Font shape `TU/txr/m/n' undefined
-(Font)              using `TU/lmr/m/n' instead on input line 131.
+(Font)              using `TU/lmr/m/n' instead on input line 135.
 
 
 Package fontspec Info: 
@@ -967,46 +974,40 @@ Package xeCJK Warning: Redefining CJKfamily `zhsong' (FandolSong-Regular).
 
 Package xeCJK Warning: Redefining CJKfamily `zhhei' (FandolHei-Regular).
 
-
-Package xeCJK Warning: Redefining CJKfamily `zhfs' (FandolFang-Regular).
-
-
-Package xeCJK Warning: Redefining CJKfamily `zhkai' (FandolKai-Regular).
-
 ) (./setup/format.tex
-\c@pubctr=\count388
-\c@currtheoremctr=\count389
-\c@endtheoremctr=\count390
-\c@theorem=\count391
-\c@currlemmactr=\count392
-\c@endlemmactr=\count393
-\c@lemma=\count394
-\c@curraxiomctr=\count395
-\c@endaxiomctr=\count396
-\c@axiom=\count397
-\c@currpropositionctr=\count398
-\c@endpropositionctr=\count399
-\c@proposition=\count400
-\c@currpropctr=\count401
-\c@endpropctr=\count402
-\c@prop=\count403
-\c@currcorollaryctr=\count404
-\c@endcorollaryctr=\count405
-\c@corollary=\count406
-\c@currdefinitionctr=\count407
-\c@enddefinitionctr=\count408
-\c@definition=\count409
-\c@currconjecturectr=\count410
-\c@endconjecturectr=\count411
-\c@conjecture=\count412
-\c@currexamplectr=\count413
-\c@endexamplectr=\count414
-\c@example=\count415
-\c@currremarkctr=\count416
-\c@endremarkctr=\count417
-\c@remark=\count418
+\c@pubctr=\count389
+\c@currtheoremctr=\count390
+\c@endtheoremctr=\count391
+\c@theorem=\count392
+\c@currlemmactr=\count393
+\c@endlemmactr=\count394
+\c@lemma=\count395
+\c@curraxiomctr=\count396
+\c@endaxiomctr=\count397
+\c@axiom=\count398
+\c@currpropositionctr=\count399
+\c@endpropositionctr=\count400
+\c@proposition=\count401
+\c@currpropctr=\count402
+\c@endpropctr=\count403
+\c@prop=\count404
+\c@currcorollaryctr=\count405
+\c@endcorollaryctr=\count406
+\c@corollary=\count407
+\c@currdefinitionctr=\count408
+\c@enddefinitionctr=\count409
+\c@definition=\count410
+\c@currconjecturectr=\count411
+\c@endconjecturectr=\count412
+\c@conjecture=\count413
+\c@currexamplectr=\count414
+\c@endexamplectr=\count415
+\c@example=\count416
+\c@currremarkctr=\count417
+\c@endremarkctr=\count418
+\c@remark=\count419
 \@title@width=\skip134
-) (./setup/info.tex) (/home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.aux (/home/bobchasm/XV6-RISCV-OPT/temple/build/setup/toc.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter1.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter2.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter3.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter4.aux))
+) (./setup/info.tex) (/home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.aux)
 \openout1 = `tjumain.aux'.
 
 LaTeX Font Info:    Checking defaults for OML/txmi/m/it on input line 12.
@@ -1068,9 +1069,9 @@ Package hyperref Info: Link coloring OFF on input line 12.
 * \textheight=694.5318pt
 * \oddsidemargin=0.85358pt
 * \evensidemargin=0.85358pt
-* \topmargin=-48.08513pt
+* \topmargin=-70.84734pt
 * \headheight=42.67912pt
-* \headsep=11.38109pt
+* \headsep=34.1433pt
 * \topskip=12.0pt
 * \footskip=28.45274pt
 * \marginparwidth=47.0pt
@@ -1089,7 +1090,7 @@ Package hyperref Info: Link coloring OFF on input line 12.
 Option `squaren' provided! 
  Command \squaren defined by SIunits package!
 
-\c@lstlisting=\count419
+\c@lstlisting=\count420
 File: figures/tju.pdf Graphic file (type pdf)
 <use figures/tju.pdf>
 
@@ -1141,63 +1142,161 @@ File: utxsyc.fd 2000/12/15 v3.1
 
 
 
-]
-\openout2 = `setup/toc.aux'.
+] (./setup/toc.tex (/home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.toc [1
 
- (./setup/toc.tex (/home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.toc)
+
+])
 \tf@toc=\write4
 \openout4 = `tjumain.toc'.
 
-) [1
+)
 
+LaTeX Font Warning: Font shape `TU/txr/m/sl' undefined
+(Font)              using `TU/txr/m/n' instead on input line 21.
+
+LaTeX Font Info:    Font shape `TU/simsun.ttc(0)/m/sl' in size <12> not available
+(Font)              Font shape `TU/simsun.ttc(0)/m/it' tried instead on input line 21.
+[2] (./body/chapter0.tex) (./body/chapter1.tex [1
 
 
 ]
-\openout2 = `body/chapter1.aux'.
-
- (./body/chapter1.tex
 第\CJKnumber {1}章 1.
-) [1
+
+Package fontspec Info: 
+(fontspec)             Script 'CJK' not explicitly supported within font
+(fontspec)             'FandolFang-Regular'. Check the typeset output, and if
+(fontspec)             it is okay then ignore this warning. Otherwise a
+(fontspec)             different font should be chosen.
+
+LaTeX Font Info:    Trying to load font information for TU+txtt on input line 22.
+LaTeX Font Info:    No file TUtxtt.fd. on input line 22.
+
+LaTeX Font Warning: Font shape `TU/txtt/m/n' undefined
+(Font)              using `TU/lmr/m/n' instead on input line 22.
 
 
+Package fontspec Info: 
+(fontspec)             Font family 'FandolFang-Regular(0)' created for font
+(fontspec)             'FandolFang-Regular' with options
+(fontspec)             [Script={CJK},Extension={.otf}].
+(fontspec)              
+(fontspec)              This font family consists of the following NFSS
+(fontspec)             series/shapes:
+(fontspec)              
+(fontspec)             - 'normal' (m/n) with NFSS spec.:
+(fontspec)             <->"[FandolFang-Regular.otf]/OT:script=hani;language=dflt;"
 
-
+Package hyperref Info: bookmark level for unknown lstlisting defaults to 0 on input line 26.
+[2
 
 ]
-\openout2 = `body/chapter2.aux'.
+Underfull \hbox (badness 10000) in paragraph at lines 59--60
 
- (./body/chapter2.tex
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 60--61
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 61--62
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 62--63
+
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 63--64
+
+ []
+
+[3]) (./body/chapter2.tex [4]
 第\CJKnumber {2}章 2.
-) [2
+[5
+
+] [6] [7]
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 128.
 
 
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 128.
 
 
-]
-\openout2 = `body/chapter3.aux'.
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 155.
 
- (./body/chapter3.tex
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 155.
+
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 155.
+
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 155.
+
+
+LaTeX Font Warning: Font shape `TU/txtt/m/sl' undefined
+(Font)              using `TU/txtt/m/n' instead on input line 155.
+
+[8] [9]
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 230.
+
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 230.
+
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 234.
+
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 237.
+
+
+LaTeX Font Warning: Font shape `TU/txr/m/it' undefined
+(Font)              using `TU/txr/m/sl' instead on input line 240.
+
+[10] [11] [12]) (./body/chapter3.tex
+Underfull \hbox (badness 5533) in paragraph at lines 296--2
+[]\TU/txr/m/sl/12 Makefile \TU/simsun.ttc(0)/b/n/12 提 供 \TU/txr/m/sl/12 make rr\TU/simsun.ttc(0)/b/n/12 、| \TU/txr/m/sl/12 make spq \TU/simsun.ttc(0)/b/n/12 和 \TU/txr/m/sl/12 make mlfq\TU/simsun.ttc(0)/b/n/12 。|  每 个 目 标 使 用 对 应
+ []
+
+
+Underfull \hbox (badness 3536) in paragraph at lines 296--2
+\TU/simsun.ttc(0)/b/n/12 的 \TU/txr/m/sl/12 SCHED_DEFAULT_POLICY \TU/simsun.ttc(0)/b/n/12 编 译 内 核，|  并 将 内 核 与 文 件 系 统 镜 像 保 存 到
+ []
+
+[13]
 第\CJKnumber {3}章 3.
-) [3
+[14
 
-
-
-
-]
-\openout2 = `body/chapter4.aux'.
-
- (./body/chapter4.tex
+] [15] [16] [17] [18]) (./body/chapter4.tex [19]
 第\CJKnumber {4}章 4.
-) [4
+File: figures/multiscale_profile.pdf Graphic file (type pdf)
+<use figures/multiscale_profile.pdf>
+[20
 
+] [21] [22]) (./body/chapter5.tex [23] [24]
+第\CJKnumber {5}章 5.
+[25
 
-
-
-]
+])
 \tf@thm=\write5
 \openout5 = `tjumain.thm'.
 
- (/home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.aux (/home/bobchasm/XV6-RISCV-OPT/temple/build/setup/toc.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter1.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter2.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter3.aux) (/home/bobchasm/XV6-RISCV-OPT/temple/build/body/chapter4.aux))
+ [26] (/home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.aux)
  ***********
 LaTeX2e <2026-06-01>
 L3 programming layer <2022/08/05>
@@ -1211,15 +1310,15 @@ LaTeX Font Warning: Size substitutions with differences
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
 
 Package rerunfilecheck Info: File `tjumain.out' has not changed.
-(rerunfilecheck)             Checksum: A86B173A7B17D0018D979BA53C935A9D;665.
+(rerunfilecheck)             Checksum: 15EF185AF8F78FC3AA896061DE2C054C;7688.
  ) 
 Here is how much of TeX's memory you used:
- 22610 strings out of 469836
- 437293 string characters out of 5469136
- 1043453 words of memory out of 5000000
- 51142 multiletter control sequences out of 15000+600000
- 655932 words of font info for 146 fonts, out of 8000000 for 9000
+ 23082 strings out of 469836
+ 450375 string characters out of 5469136
+ 1156910 words of memory out of 5000000
+ 51611 multiletter control sequences out of 15000+600000
+ 656012 words of font info for 156 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 98i,12n,115p,943b,492s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 98i,16n,115p,943b,1429s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on /home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.pdf (6 pages).
+Output written on /home/bobchasm/XV6-RISCV-OPT/temple/build/tjumain.pdf (29 pages).

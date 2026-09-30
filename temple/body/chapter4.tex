@@ -1,1 +1,119 @@
-\chapter{AI使用报告}
+% !TeX root = ../tjumain.tex
+\chapter{实验验证与结果分析}
+\section{实验环境与矩阵}
+正式对比固定 \texttt{CPUS=1}，每个参数组合重复 3 次。策略包括 \texttt{SCHED\_RR}、\texttt{SCHED\_STATIC\_PRIORITY} 和 \texttt{SCHED\_MLFQ}。多尺度测试的工作量为 5、10、20、30、40、60、80、100，并发任务数为 1、3、6、9、12。
+项目测试记录还包含以下正确性检查：
+\begin{itemize}
+  \item \texttt{usertests -q} 输出 \texttt{ALL TESTS PASSED}，未记录 panic 和超时；
+  \item 三个系统调用能够完成优先级设置、单进程查询和全局统计；
+  \item SPQ 高低优先级专项实验中，优先级配置会改变调度结果；
+  \item MLFQ 长任务实验中所有任务均完成，CPU 任务进入过 1、2 层，I/O 和 mixed 任务保持在高层；
+  \item 自动化脚本能够连续构建和运行三种策略，并在结束后回收 QEMU。
+\end{itemize}
+
+\section{工作量扩展结果}
+
+多尺度实验覆盖不同工作量与三种调度策略，整体趋势如图~\ref{fig:multiscale-profile} 所示。曲线同时展示周转时间、响应时间、运行 tick 和就绪等待时间的均值及总体标准差，能够在一张图中比较性能趋势与波动范围。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{multiscale_profile.pdf}
+  \caption{多尺度实验的调度性能概览}
+  \label{fig:multiscale-profile}
+\end{figure}
+
+
+
+完整多尺度数据在 \texttt{work=100} 时的整体均值见表~\ref{tab:work100-result}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{工作量为 100 时的整体平均指标}
+  \label{tab:work100-result}
+  \begin{tabular}{cccc}
+    \toprule
+    \multicolumn{1}{c}{策略} & \multicolumn{1}{c}{平均周转/tick} & \multicolumn{1}{c}{平均响应/tick} & \multicolumn{1}{c}{相对 RR 周转变化} \\
+    \midrule
+    RR & 69.72 & 0.67 & 基线 \\
+    SPQ & 67.67 & 0.33 & 降低约 2.9\% \\
+    MLFQ & 68.50 & 0.33 & 降低约 1.7\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+按任务类型拆分后，CPU 类任务更能体现策略差异。\texttt{work=100} 时，CPU 类平均周转分别为 RR 5.17 tick、SPQ 3.00 tick、MLFQ 5.50 tick。SPQ 在当前优先级配置下优先服务高优先级任务，因此 CPU 子类周转最低。I/O 和 mixed 的周转主要由睡眠和工作量决定，三种策略之间只相差约 1--2 tick。
+
+\section{并发度扩展结果}
+
+固定 \texttt{work=40} 时，\texttt{jobs=1} 没有竞争，三种策略结果一致。并发数增加到 12 后，RR、SPQ、MLFQ 的整体平均周转分别为 28.47、27.11、28.19 tick；对应吞吐量分别为 0.273、0.265、0.273。
+
+SPQ 的平均周转比 RR 低约 4.8\%，但吞吐量略低。该结果说明当前优先级设置缩短了部分任务的完成时间，同时没有提升整体完成速率。RR 和 MLFQ 在该参数下保持相同吞吐量，MLFQ 的动态队列开销和任务反馈收益大体抵消。
+
+\section{场景化测试结果}
+
+场景化测试保留表格化指标，便于直接比较不同场景和策略的周转、响应、就绪等待与吞吐。计算场景任务过短，多数记录落在 0 或 1 tick 内，主要用于验证功能路径。I/O 与 mixed 场景能够观察睡眠唤醒和短任务响应。
+
+
+
+\begin{table}[htbp]
+  \centering
+  \caption{场景测试主要指标均值}
+  \label{tab:scenario-result}
+  \begin{tabular}{cccccc}
+    \toprule
+    \multicolumn{1}{c}{场景} & \multicolumn{1}{c}{策略} & \multicolumn{1}{c}{周转} & \multicolumn{1}{c}{响应} & \multicolumn{1}{c}{就绪等待} & \multicolumn{1}{c}{吞吐} \\
+    \midrule
+    I/O & RR & 4.72 & 1.06 & 0.72 & 1.067 \\
+    I/O & SPQ & 4.11 & 1.06 & 0.33 & 1.167 \\
+    I/O & MLFQ & 4.39 & 1.61 & 0.67 & 0.889 \\
+    mixed & RR & 1.56 & 0.83 & 0.50 & 1.833 \\
+    mixed & SPQ & 1.39 & 0.94 & 0.72 & 2.000 \\
+    mixed & MLFQ & 1.72 & 0.83 & 0.83 & 1.833 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+I/O 场景中 SPQ 的周转时间最低，较 RR 降低约 12.9\%，较 MLFQ 降低约 6.4\%。mixed 场景中 SPQ 的周转仍最低，但其响应时间为 0.94 tick，高于 RR 和 MLFQ 的 0.83 tick。单一指标无法覆盖调度策略的全部表现。
+
+\section{专项实验}
+
+SPQ 专项实验交换 CPU 与 I/O 任务的优先级。低 CPU 优先级配置为 CPU 1、I/O 9、mixed 5；高 CPU 优先级配置为 CPU 9、I/O 1、mixed 5。两组结果出现 0.17--0.33 tick 的变化，验证了 \texttt{set\_prio} 和 SPQ 选择逻辑。差异受到 tick 粒度限制，因此该实验主要用于行为验证。
+
+MLFQ 防饥饿专项实验采用 \texttt{jobs=12}、\texttt{work=80}。所有任务都完成，未出现无法回收、超时或 panic。CPU 长任务最终分布在 1、2 层，表明时间片耗尽降级生效；I/O 和 mixed 任务保持在 0 层，表明睡眠唤醒提升路径生效。CPU 类平均内核响应为 1.50 tick，最长任务也能在老化机制下继续推进。
+
+
+\subsection{从单一调度器到策略框架}
+
+提交历史显示，项目首先引入策略枚举、函数指针接口和 RR 适配，再分别加入 SPQ、系统调用和 MLFQ。该顺序使每次扩展都可以在已有公共框架上完成。后续统一算法命名和构建目标，将文档、Makefile、用户程序输出中的名称收敛为 RR、SPQ 和 MLFQ。
+
+\subsection{多核扫描锁问题}
+
+SPQ 和 MLFQ 的早期选择逻辑需要在扫描进程表时保留候选。若持续持有候选锁并继续获取其他进程锁，不同 CPU 可能形成相反加锁顺序。最终实现只在检查单个 PCB 时持锁，扫描完成后重新获取候选锁并验证状态。该处理牺牲一次可能的重试，换取更清晰的锁顺序。
+
+\subsection{QEMU 管道与进程清理}
+
+自动测试早期存在命令发送时机不稳定、标准输出阻塞、QEMU 提前退出和残留进程等问题。修复后，脚本等待 shell 启动标记，使用 selector 和非阻塞读取持续收集输出，在正常完成、异常退出和超时路径中统一关闭 QEMU。\texttt{usertests} 固定单 CPU，降低并行输出对测试脚本的影响。
+
+\subsection{并发输出与字段校验}
+
+多个子进程同时输出时，控制台可能将两条记录连接在一起。最终解析器按结果标记切分完整缓冲区，用户程序也改为单次 \texttt{write} 输出一条结果。随后增加整数转换、必要字段集合和错误片段提示，防止缺失字段悄然进入 CSV。结束标记的正则还要求完整换行，解决 \texttt{finish=42} 只收到 \texttt{finish=4} 时提前结束的问题。
+
+\section{局限性与改进方向}
+
+\subsection{实验精度限制}
+
+XV6 的时间指标以 tick 为单位，当前定时器间隔约为 0.1 秒。短任务经常出现 0 tick 或 1 tick，微小差异可能来自量化误差。后续可以引入更细粒度的 RISC-V 时间计数器，同时保留 tick 指标用于调度语义验证。
+
+\subsection{算法参数限制}
+
+MLFQ 的 1/2/4 tick 时间片和 8 tick 老化阈值来自课程规模下的经验配置。任务持续时间较短时，动态反馈来不及形成稳定队列分布。后续可以增加参数化构建、延长交互负载并研究不同阈值组合。
+
+SPQ 的结果依赖优先级设置和任务到达顺序。当前结果只说明默认配置下 SPQ 的部分周转指标占优，不能推广到任意负载。进一步实验可以使用更多到达模式，并分别考察公平性、尾延迟和低优先级等待上界。
+
+\subsection{实现范围限制}
+
+当前用户态没有提供运行时切换策略的系统调用，正式实验通过独立镜像隔离策略。MLFQ 老化采用逐进程提升，没有实现全队列周期性重置。全局统计使用逐 PCB 快照，也没有形成严格同一时刻的系统视图。后续可以增加受权限控制的策略管理接口、事件环形缓冲区和更完整的调度轨迹记录。
+
+\subsection{测试环境限制}
+
+性能对比固定单 CPU，以减少多核并发带来的不可控变量。内核选择函数已经考虑多 CPU 游标和锁顺序，但尚未形成系统性的多核性能数据。后续应增加 2--4 CPU 条件下的锁竞争、吞吐和公平性测试，并对扫描整个进程表的 $O(NPROC)$ 开销进行量化。

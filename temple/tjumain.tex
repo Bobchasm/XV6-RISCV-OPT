@@ -16,7 +16,7 @@
   
   \makecover 			% 封面
 
-  \include{setup/toc} % 目录
+  \input{setup/toc} % 目录
 
   \mainmatter\defaultfont\sloppy\raggedbottom
   \makeatletter
@@ -40,10 +40,12 @@
 	\titleformat{\chapter}{\centering\xiaosan\hei}{\chaptername}{2em}{} % 恢复chapter标题格式要求
 
 	%%%%%% 这里是正文，每个文件对应正文中的一章 %%%%%%
-  \include{body/chapter1}
-	\include{body/chapter2}
-	\include{body/chapter3}
-	\include{body/chapter4}
+  \input{body/chapter0}
+  \input{body/chapter1}
+	\input{body/chapter2}
+	\input{body/chapter3}
+	\input{body/chapter4}
+	\input{body/chapter5}
 
 
 
